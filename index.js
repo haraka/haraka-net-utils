@@ -290,7 +290,10 @@ exports.ip_in_list = function (list, ip) {
 
 exports.normalize_ip = function (ip) {
   if (!net.isIP(ip)) return null
-  return ipaddr.process(ip).toString()
+  // The RFC 4007 zone ID names a local interface and carries no meaning beyond
+  // this host. ipaddr.js 2.5.0 throws on zone IDs containing - or . (br-abc, eth0.100).
+  const [address] = ip.split('%')
+  return ipaddr.process(address).toString()
 }
 
 exports.get_primary_host_name = function () {

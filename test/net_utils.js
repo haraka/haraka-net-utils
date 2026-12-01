@@ -639,6 +639,9 @@ describe('normalize_ip', function () {
       expect: '::1',
     },
     { input: '::ffff:127.0.0.1', expect: '127.0.0.1' },
+    { input: 'fe80::1%eth0', expect: 'fe80::1' },
+    { input: 'fe80::1%br-14220a73fd79', expect: 'fe80::1' },
+    { input: 'FE80:0:0:0:0:0:0:1%eth0.100', expect: 'fe80::1' },
   ]
 
   for (const { input, expect, descr = '' } of cases) {
