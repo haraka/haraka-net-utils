@@ -114,12 +114,13 @@ exports.on_local_interface = function (ip) {
     const ifList = os.networkInterfaces()
     for (const ifName of Object.keys(ifList)) {
       for (const addr of ifList[ifName]) {
-        locallyBoundIPs.push(addr.address)
+        locallyBoundIPs.push(exports.normalize_ip(addr.address) ?? addr.address)
       }
     }
   }
 
-  return locallyBoundIPs.includes(ip)
+  // one spelling per address, as is_local_host passes normalized IPs
+  return locallyBoundIPs.includes(exports.normalize_ip(ip) ?? ip)
 }
 
 exports.is_local_host = async function (dst_host) {

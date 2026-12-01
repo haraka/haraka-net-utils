@@ -11,6 +11,7 @@ mock.method(os, 'networkInterfaces', () => ({
     { address: '169.254.7.7' },
     { address: 'fe80::aaaa' },
     { address: 'fd00:abcd::5' },
+    { address: '2001:db8:0:0:0:0:0:5' },
   ],
 }))
 
@@ -26,6 +27,9 @@ describe('is_local_ip with addresses bound on this host', () => {
     'fd00:abcd::6': false,
     '192.168.1.10': true,
     '192.168.1.11': false,
+    '2001:db8::5': true,
+    '2001:db8:0:0:0:0:0:5': true,
+    '::ffff:192.168.1.10': true,
   }
 
   for (const [ip, expect] of Object.entries(cases)) {

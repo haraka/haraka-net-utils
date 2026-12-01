@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### [1.11.1] - 2026-12-01
 
 - fix(is_local_host): match IPv4-mapped IPv6
+- fix(on_local_interface): compare normalized addresses
 
 ### [1.11.0] - 2026-11-21
 
