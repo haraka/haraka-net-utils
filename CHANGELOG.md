@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [1.11.3] - 2026-12-01
+
+- feat(HarakaMx): accept tls property
+
 ### [1.11.2] - 2026-12-01
 
 - fix(normalize_ip): strip IPv6 zone ID
@@ -342,3 +346,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.11.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.0
 [1.11.1]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.1
 [1.11.2]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.2
+[1.11.3]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.3
