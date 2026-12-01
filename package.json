@@ -41,7 +41,7 @@
   },
   "homepage": "https://github.com/haraka/haraka-net-utils#readme",
   "devDependencies": {
-    "@haraka/eslint-config": "^3.0.0"
+    "@haraka/eslint-config": "^3.0.1"
   },
   "dependencies": {
     "haraka-config": "^1.8.0",
