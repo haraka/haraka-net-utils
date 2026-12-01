@@ -210,6 +210,7 @@ An object class representing a MX. HarakaMx objects may contain the following pr
   auth_user: '', // an AUTH username (required if AUTH is desired)
   auth_pass: '', // an AUTH password (required if AUTH is desired)
   auth_type: '', // an AUTH type that should be used with the MX.
+  tls: '', // STARTTLS mode: none, opportunistic, required, or verified
   from_dns: '', // the DNS name from which the MX was queried
 }
 ```
