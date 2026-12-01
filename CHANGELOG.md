@@ -4,6 +4,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+- fix(is_local_host): match IPv4-mapped IPv6
+
 ### [1.11.0] - 2026-11-21
 
 - BREAKING: `is_local_*`: link & unique local are private

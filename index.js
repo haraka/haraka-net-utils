@@ -146,9 +146,11 @@ exports.is_local_host = async function (dst_host) {
     return false
   }
 
-  for (const ip of dest_ips) {
+  // a socket to ::ffff:a.b.c.d reaches the IPv4 host a.b.c.d
+  const local = local_ips.map(exports.normalize_ip)
+  for (const ip of dest_ips.map(exports.normalize_ip)) {
     if (exports.is_local_ip(ip)) return true
-    if (local_ips.includes(ip)) return true
+    if (local.includes(ip)) return true
   }
   return false
 }

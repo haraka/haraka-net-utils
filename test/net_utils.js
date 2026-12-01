@@ -1,5 +1,6 @@
 const assert = require('node:assert')
 const EventEmitter = require('node:events')
+const net = require('node:net')
 const os = require('node:os')
 const path = require('node:path')
 const { beforeEach, describe, it } = require('node:test')
@@ -232,6 +233,8 @@ describe('is_local_host', async function () {
     { host: 'google.com', expect: false },
     { host: '8.8.8.8', expect: false },
     { host: 'invalid host string', expect: false },
+    { host: '::ffff:127.0.0.1', expect: true },
+    { host: '::ffff:7f00:1', expect: true },
   ]
 
   if (!/^(win|darwin)/.test(process.platform)) {
@@ -245,6 +248,13 @@ describe('is_local_host', async function () {
         host: selfIp,
         expect: true,
         descr: `my public IP: ${selfIp}`,
+      })
+    }
+    if (net.isIPv4(selfIp)) {
+      cases.push({
+        host: `::ffff:${selfIp}`,
+        expect: true,
+        descr: `my public IP, IPv4-mapped: ::ffff:${selfIp}`,
       })
     }
 
