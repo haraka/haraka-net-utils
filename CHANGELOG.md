@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [1.11.1] - 2026-12-01
+
+#### Fixed
+
+- match IPv4-mapped IPv6
+
 - fix(is_local_host): match IPv4-mapped IPv6
 
 ### [1.11.0] - 2026-11-21
@@ -333,3 +339,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.9.4]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.9.4
 [1.10.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.10.0
 [1.11.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.0
+[1.11.1]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.1
