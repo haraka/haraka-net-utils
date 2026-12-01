@@ -28,6 +28,14 @@ describe('HarakaMx', () => {
       })
     })
 
+    it('keeps the tls mode', () => {
+      assert.deepEqual(new nu.HarakaMx({ exchange: '.', tls: 'required' }), {
+        exchange: '.',
+        tls: 'required',
+        priority: 0,
+      })
+    })
+
     it('if optional domain provided, sets from_dns', () => {
       assert.deepEqual(new nu.HarakaMx({ exchange: '.' }, 'example.com'), {
         from_dns: 'example.com',
