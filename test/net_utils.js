@@ -235,32 +235,28 @@ describe('is_local_host', async function () {
     { host: 'invalid host string', expect: false },
     { host: '::ffff:127.0.0.1', expect: true },
     { host: '::ffff:7f00:1', expect: true },
+    { host: '0.0.0.0', expect: true },
+    { host: '127.0.0.1', expect: true },
   ]
 
-  if (!/^(win|darwin)/.test(process.platform)) {
-    // azure test runners 🤢
-    cases.push({ host: '0.0.0.0', expect: true })
-    cases.push({ host: '127.0.0.1', expect: true })
-
-    const selfIp = await require('../index').get_public_ip()
-    if (selfIp) {
-      cases.push({
-        host: selfIp,
-        expect: true,
-        descr: `my public IP: ${selfIp}`,
-      })
-    }
-    if (net.isIPv4(selfIp)) {
-      cases.push({
-        host: `::ffff:${selfIp}`,
-        expect: true,
-        descr: `my public IP, IPv4-mapped: ::ffff:${selfIp}`,
-      })
-    }
-
-    const host = require('../index').get_primary_host_name()
-    cases.push({ host, expect: true, descr: `my primary hostname: ${host}` })
+  const selfIp = await require('../index').get_public_ip()
+  if (selfIp) {
+    cases.push({
+      host: selfIp,
+      expect: true,
+      descr: `my public IP: ${selfIp}`,
+    })
   }
+  if (net.isIPv4(selfIp)) {
+    cases.push({
+      host: `::ffff:${selfIp}`,
+      expect: true,
+      descr: `my public IP, IPv4-mapped: ::ffff:${selfIp}`,
+    })
+  }
+
+  const host = require('../index').get_primary_host_name()
+  cases.push({ host, expect: true, descr: `my primary hostname: ${host}` })
 
   for (const { host, expect, descr = '' } of cases) {
     it(`${descr || host}`, async () => {
