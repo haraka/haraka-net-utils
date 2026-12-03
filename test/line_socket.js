@@ -29,6 +29,19 @@ describe('add_line_processor', () => {
     assert.deepEqual(lines, ['partial-finish\n'])
   })
 
+  it('keeps a UTF-8 character split across chunks', () => {
+    const sock = new EventEmitter()
+    const lines = []
+    sock.on('line', (l) => lines.push(l))
+    add_line_processor(sock)
+
+    const reply = Buffer.from('550 5.1.1 café €5\r\n')
+    const cut = reply.indexOf('€') + 1
+    sock.emit('data', reply.subarray(0, cut))
+    sock.emit('data', reply.subarray(cut))
+    assert.deepEqual(lines, ['550 5.1.1 café €5\r\n'])
+  })
+
   it("flushes the unterminated tail on 'end'", () => {
     const sock = new EventEmitter()
     const lines = []

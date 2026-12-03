@@ -4,6 +4,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+- fix(line_socket): keep UTF-8 split across chunks
+
 ### [1.11.3] - 2026-12-01
 
 - feat(HarakaMx): accept tls property
