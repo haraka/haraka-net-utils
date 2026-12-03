@@ -4,7 +4,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
-- fix(line_socket): keep UTF-8 split across chunks
+- fix(line_socket): keep split UTF-8 chars #119
 
 ### [1.11.3] - 2026-12-01
 
