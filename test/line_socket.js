@@ -29,6 +29,19 @@ describe('add_line_processor', () => {
     assert.deepEqual(lines, ['partial-finish\n'])
   })
 
+  it('keeps a UTF-8 character split across chunks', () => {
+    const sock = new EventEmitter()
+    const lines = []
+    sock.on('line', (l) => lines.push(l))
+    add_line_processor(sock)
+
+    const reply = Buffer.from('550 5.1.1 café €5\r\n')
+    const cut = reply.indexOf('€') + 1
+    sock.emit('data', reply.subarray(0, cut))
+    sock.emit('data', reply.subarray(cut))
+    assert.deepEqual(lines, ['550 5.1.1 café €5\r\n'])
+  })
+
   it("flushes the unterminated tail on 'end'", () => {
     const sock = new EventEmitter()
     const lines = []
@@ -50,6 +63,19 @@ describe('add_line_processor', () => {
     sock.emit('data', 'this is way too long without a newline')
     assert.equal(errors.length, 1)
     assert.match(errors[0].message, /Line length exceeded 8 bytes/)
+  })
+
+  it('discards a partial UTF-8 character with oversized input', () => {
+    const sock = new EventEmitter()
+    const lines = []
+    sock.on('error', () => {})
+    sock.on('line', (l) => lines.push(l))
+    add_line_processor(sock, { max_line_length: 8 })
+
+    sock.emit('data', Buffer.from([...Buffer.from('123456789'), 0xe2]))
+    sock.emit('data', Buffer.from('ok\n'))
+    sock.emit('end')
+    assert.deepEqual(lines, ['ok\n'])
   })
 })
 
