@@ -64,6 +64,19 @@ describe('add_line_processor', () => {
     assert.equal(errors.length, 1)
     assert.match(errors[0].message, /Line length exceeded 8 bytes/)
   })
+
+  it('discards a partial UTF-8 character with oversized input', () => {
+    const sock = new EventEmitter()
+    const lines = []
+    sock.on('error', () => {})
+    sock.on('line', (l) => lines.push(l))
+    add_line_processor(sock, { max_line_length: 8 })
+
+    sock.emit('data', Buffer.from([...Buffer.from('123456789'), 0xe2]))
+    sock.emit('data', Buffer.from('ok\n'))
+    sock.emit('end')
+    assert.deepEqual(lines, ['ok\n'])
+  })
 })
 
 describe('LineSocket', () => {
