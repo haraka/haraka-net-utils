@@ -1,25 +1,39 @@
 {
-  "name": "haraka-net-utils",
-  "version": "1.11.3",
+  "name": "@haraka/net-utils",
+  "version": "2.0.0",
   "description": "haraka network utilities",
-  "main": "index.js",
+  "main": "./index.js",
+  "type": "module",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "CHANGELOG.md",
-    "lib"
+    "index.js",
+    "lib",
+    "types"
   ],
   "scripts": {
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "format": "npm run prettier:fix && npm run lint:fix",
-    "lint": "eslint *.js test",
-    "lint:fix": "eslint *.js test --fix",
+    "lint": "eslint *.js lib test",
+    "lint:fix": "eslint *.js lib test --fix",
     "prettier": "npx prettier . --check",
     "prettier:fix": "npx prettier . --write --log-level=warn",
     "qlty": "qlty smells --all",
-    "test": "node --test",
-    "test:coverage": "node --test --experimental-test-coverage",
-    "test:coverage:lcov": "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info",
+    "test": "npm run test:types && node --test test/*.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"index.js\" --test-coverage-include=\"lib/*.js\" test/*.js",
+    "test:coverage:lcov": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include=\"index.js\" --test-coverage-include=\"lib/*.js\" --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.js",
     "versions": "npx npm-dep-mgr check",
-    "versions:fix": "npx npm-dep-mgr update"
+    "versions:fix": "npx npm-dep-mgr update",
+    "test:types": "npm run types && tsc -p test/types",
+    "types": "tsc -p tsconfig.json",
+    "prepack": "npm run types"
   },
   "repository": {
     "type": "git",
@@ -33,19 +47,18 @@
   ],
   "author": "Matt Simerson <matt@tnpi.net>",
   "license": "MIT",
-  "engines": {
-    "node": ">= v22.0.0"
-  },
   "bugs": {
     "url": "https://github.com/haraka/haraka-net-utils/issues"
   },
   "homepage": "https://github.com/haraka/haraka-net-utils#readme",
   "devDependencies": {
-    "@haraka/eslint-config": "^3.0.1"
+    "@haraka/eslint-config": "^3.0.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
   },
   "dependencies": {
-    "haraka-config": "^1.8.0",
-    "haraka-tld": "^1.3.7",
+    "@haraka/config": "^2.0.1",
+    "@haraka/tld": "^2.0.1",
     "ipaddr.js": "^2.5.0"
   },
   "optionalDependencies": {
@@ -55,5 +68,11 @@
     "printWidth": 90,
     "singleQuote": true,
     "semi": false
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

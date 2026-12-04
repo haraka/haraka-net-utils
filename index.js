@@ -1,19 +1,58 @@
-'use strict'
+import net from 'node:net'
+import os from 'node:os'
 
-const dns = require('./lib/dns_config').getDnsResolver()
-const net = require('node:net')
-const os = require('node:os')
+import { split_hostname } from '@haraka/tld'
+import ipaddr from 'ipaddr.js'
 
-// npm modules
-const ipaddr = require('ipaddr.js')
-const tlds = require('haraka-tld')
+import { config } from './lib/config.js'
+import { getDnsResolver } from './lib/dns_config.js'
+import { get_public_ip } from './lib/get_public_ip.js'
+import {
+  is_private_ipv4,
+  is_private_ipv6,
+  is_local_ipv4,
+  is_local_ipv6,
+  is_private_ip,
+} from './lib/ip.js'
 
+export { config, set_config } from './lib/config.js'
+export { ready } from '@haraka/tld'
+export { get_mx, get_implicit_mx, resolve_mx_hosts } from './lib/get_mx.js'
+export { default as HarakaMx } from './lib/HarakaMx.js'
+export { LineSocket, add_line_processor } from './lib/line_socket.js'
+export { endpoint, Endpoint, parseSockaddr } from './lib/endpoint.js'
+export { default as HostPool } from './lib/host_pool.js'
+export {
+  get_public_ip,
+  is_private_ipv4,
+  is_private_ipv6,
+  is_local_ipv4,
+  is_local_ipv6,
+  is_private_ip,
+  // backwards compatibility for non-public modules. Sunset: v3.0
+  is_private_ip as is_rfc1918,
+}
+
+/** @type {string[]} */
 const locallyBoundIPs = []
 
-// export config, so config base path can be overloaded by tests
-exports.config = require('haraka-config')
+/**
+ * @typedef {object} ProxyLine
+ * @property {'haproxy'} type
+ * @property {'TCP4' | 'TCP6'} proto
+ * @property {string} src_ip
+ * @property {string} src_port
+ * @property {string} dst_ip
+ * @property {string} dst_port
+ */
+/** @typedef {import('./lib/HarakaMx.js').MxFields} MxFields */
+/** @typedef {import('./lib/endpoint.js').Sockaddr} Sockaddr */
 
-exports.long_to_ip = function (n) {
+/**
+ * @param {number} n
+ * @returns {string} dotted-quad IPv4
+ */
+export function long_to_ip(n) {
   let d = n % 256
   for (let i = 3; i > 0; i--) {
     n = Math.floor(n / 256)
@@ -22,22 +61,42 @@ exports.long_to_ip = function (n) {
   return d
 }
 
-exports.dec_to_hex = function (d) {
+/**
+ * @param {number} d
+ * @returns {string}
+ */
+export function dec_to_hex(d) {
   return d.toString(16)
 }
 
-exports.hex_to_dec = function (h) {
+/**
+ * @param {string} h
+ * @returns {number}
+ */
+export function hex_to_dec(h) {
   return parseInt(h, 16)
 }
 
-exports.ip_to_long = function (ip) {
+/**
+ * @param {string} ip
+ * @returns {number | false} false if ip isn't IPv4
+ */
+export function ip_to_long(ip) {
   if (!net.isIPv4(ip)) return false
 
   const d = ip.split('.')
   return ((+d[0] * 256 + +d[1]) * 256 + +d[2]) * 256 + +d[3]
 }
 
-exports.octets_in_string = function (str, oct1, oct2) {
+/**
+ * @param {string} str
+ * @param {string | number} oct1
+ * @param {string | number} oct2
+ * @returns {boolean} true if both appear in str, without overlapping
+ */
+export function octets_in_string(str, oct1, oct2) {
+  oct1 = String(oct1)
+  oct2 = String(oct2)
   let oct1_idx
   let oct2_idx
 
@@ -65,26 +124,32 @@ exports.octets_in_string = function (str, oct1, oct2) {
   return true
 }
 
-exports.is_ip_in_str = function (ip, str) {
+/**
+ * Whether an IPv4 address appears in a hostname's host part, as decimal octets or hex. Splitting off the domain needs the TLD lists: await ready first.
+ * @param {string | null} [ip]
+ * @param {string | null} [str] hostname, such as a PTR name
+ * @returns {boolean}
+ */
+export function is_ip_in_str(ip, str) {
   if (!str) return false
   if (!ip) return false
   if (!net.isIPv4(ip)) return false // IPv4 only, for now
 
-  const host_part = tlds.split_hostname(str, 1)[0].toString()
+  const host_part = split_hostname(str, 1)[0].toString()
   const octets = ip.split('.')
 
   // See if the 3rd and 4th octets appear in the string
-  if (exports.octets_in_string(host_part, octets[2], octets[3])) {
+  if (octets_in_string(host_part, octets[2], octets[3])) {
     return true
   }
   // then the 1st and 2nd octets
-  if (exports.octets_in_string(host_part, octets[0], octets[1])) {
+  if (octets_in_string(host_part, octets[0], octets[1])) {
     return true
   }
 
   // Whole IP in hex
   let host_part_copy = host_part
-  const ip_hex = exports.dec_to_hex(exports.ip_to_long(ip))
+  const ip_hex = dec_to_hex(ip_to_long(ip))
   for (let i = 0; i < 4; i++) {
     const part = host_part_copy.indexOf(ip_hex.substring(i * 2, i * 2 + 2))
     if (part === -1) break
@@ -95,52 +160,47 @@ exports.is_ip_in_str = function (ip, str) {
   return false
 }
 
-const {
-  is_private_ipv4,
-  is_private_ipv6,
-  is_local_ipv4,
-  is_local_ipv6,
-  is_private_ip,
-} = require('./lib/ip')
-
-exports.is_private_ipv4 = is_private_ipv4
-exports.is_private_ipv6 = is_private_ipv6
-exports.is_local_ipv4 = is_local_ipv4
-exports.is_local_ipv6 = is_local_ipv6
-exports.is_private_ip = is_private_ip
-
-exports.on_local_interface = function (ip) {
+/**
+ * @param {string} ip
+ * @returns {boolean} true if ip is bound to an interface on this host
+ */
+export function on_local_interface(ip) {
   if (locallyBoundIPs.length === 0) {
     const ifList = os.networkInterfaces()
     for (const ifName of Object.keys(ifList)) {
       for (const addr of ifList[ifName]) {
-        locallyBoundIPs.push(exports.normalize_ip(addr.address) ?? addr.address)
+        locallyBoundIPs.push(normalize_ip(addr.address) ?? addr.address)
       }
     }
   }
 
   // one spelling per address, as is_local_host passes normalized IPs
-  return locallyBoundIPs.includes(exports.normalize_ip(ip) ?? ip)
+  return locallyBoundIPs.includes(normalize_ip(ip) ?? ip)
 }
 
-exports.is_local_host = async function (dst_host) {
+/**
+ * Whether mail to dst_host would be delivered to this server.
+ * @param {string} dst_host hostname or IP
+ * @returns {Promise<boolean>} false on DNS errors
+ */
+export async function is_local_host(dst_host) {
   // Is the destination hostname/IP delivered to a hostname or IP
   // that's local to _this_ mail server?
   const local_ips = []
   const dest_ips = []
 
   try {
-    const public_ip = await exports.get_public_ip()
+    const public_ip = await get_public_ip()
     if (public_ip) local_ips.push(public_ip)
 
-    const local_hostname = exports.get_primary_host_name()
-    local_ips.push(...(await exports.get_ips_by_host(local_hostname)))
+    const local_hostname = get_primary_host_name()
+    local_ips.push(...(await get_ips_by_host(local_hostname)))
 
     if (net.isIP(dst_host)) {
       dest_ips.push(dst_host)
     } else {
       if (dst_host === local_hostname) return true
-      dest_ips.push(...(await exports.get_ips_by_host(dst_host)))
+      dest_ips.push(...(await get_ips_by_host(dst_host)))
     }
   } catch (ignore) {
     // console.error(ignore.message)
@@ -148,16 +208,20 @@ exports.is_local_host = async function (dst_host) {
   }
 
   // a socket to ::ffff:a.b.c.d reaches the IPv4 host a.b.c.d
-  const local = local_ips.map(exports.normalize_ip)
-  for (const ip of dest_ips.map(exports.normalize_ip)) {
-    if (exports.is_local_ip(ip)) return true
+  const local = local_ips.map(normalize_ip)
+  for (const ip of dest_ips.map(normalize_ip)) {
+    if (is_local_ip(ip)) return true
     if (local.includes(ip)) return true
   }
   return false
 }
 
-exports.is_local_ip = function (ip) {
-  if (exports.on_local_interface(ip)) return true
+/**
+ * @param {string} ip
+ * @returns {boolean} true for this host's interface addresses and loopback/link-local IPs
+ */
+export function is_local_ip(ip) {
+  if (on_local_interface(ip)) return true
 
   if (net.isIPv4(ip)) return is_local_ipv4(ip)
   if (net.isIPv6(ip)) return is_local_ipv6(ip)
@@ -166,18 +230,28 @@ exports.is_local_ip = function (ip) {
   return false
 }
 
-// backwards compatibility for non-public modules. Sunset: v3.0
-exports.is_rfc1918 = exports.is_private_ip
-
-exports.is_ip_literal = function (host) {
-  return exports.get_ipany_re('^\\[(IPv6:)?', '\\]$', '').test(host)
+/**
+ * @param {string} host
+ * @returns {boolean} true for [IPv4] and [IPv6:...] address literals
+ */
+export function is_ip_literal(host) {
+  return get_ipany_re('^\\[(IPv6:)?', '\\]$', '').test(host)
 }
 
-exports.is_ipv4_literal = function (host) {
+/**
+ * @param {string} host
+ * @returns {boolean} true for an [a.b.c.d] address literal
+ */
+export function is_ipv4_literal(host) {
   return /^\[(\d{1,3}\.){3}\d{1,3}\]$/.test(host)
 }
 
-exports.same_ipv4_network = function (ip, ipList) {
+/**
+ * @param {string} ip
+ * @param {string[] | null} [ipList]
+ * @returns {boolean} true if ip shares a /24 with any IPv4 address in ipList
+ */
+export function same_ipv4_network(ip, ipList) {
   if (!ipList || !ipList.length) {
     console.error('same_ipv4_network, no ip list!')
     return false
@@ -199,7 +273,13 @@ exports.same_ipv4_network = function (ip, ipList) {
   return false
 }
 
-exports.get_ipany_re = function (prefix = '', suffix = '', modifier = 'mg') {
+/**
+ * @param {string} [prefix]
+ * @param {string} [suffix]
+ * @param {string} [modifier] RegExp flags
+ * @returns {RegExp} matches an IPv4 or IPv6 address, captured as $1
+ */
+export function get_ipany_re(prefix = '', suffix = '', modifier = 'mg') {
   return new RegExp(
     prefix +
       `(` + // capture group
@@ -213,12 +293,17 @@ exports.get_ipany_re = function (prefix = '', suffix = '', modifier = 'mg') {
 // Resolve a hostname to its A and AAAA addresses, reporting both the
 // addresses found and any per-family lookup errors. Never throws, so callers
 // can decide what a partial or empty result means
-exports.getHostIPs = async function (hostname) {
+/**
+ * @param {string} hostname
+ * @returns {Promise<{ addrs: string[], errors: NodeJS.ErrnoException[] }>}
+ */
+export async function getHostIPs(hostname) {
   const addrs = []
   const errors = []
 
   // defer into a microtask so a synchronous throw (e.g. a non-string
   // hostname) becomes a rejection captured here rather than escaping
+  const dns = getDnsResolver()
   const settled = await Promise.allSettled([
     Promise.resolve().then(() => dns.resolve6(hostname)),
     Promise.resolve().then(() => dns.resolve4(hostname)),
@@ -231,14 +316,21 @@ exports.getHostIPs = async function (hostname) {
   return { addrs, errors }
 }
 
-exports.get_ips_by_host = async function (hostname, done) {
-  const { addrs, errors } = await exports.getHostIPs(hostname)
-  const ips = [...new Set(addrs)]
-  if (done) done(errors, ips) // callback form also surfaces the errors
-  return ips
+/**
+ * @param {string} hostname
+ * @returns {Promise<string[]>} its IPv6 and IPv4 addresses, deduplicated; empty if lookups fail
+ */
+export async function get_ips_by_host(hostname) {
+  const { addrs } = await getHostIPs(hostname)
+  return [...new Set(addrs)]
 }
 
-exports.ipv6_reverse = function (ipv6) {
+/**
+ * @param {string} ipv6
+ * @returns {string} reversed nibbles, as in ip6.arpa names (without the suffix)
+ * @throws on an invalid address
+ */
+export function ipv6_reverse(ipv6) {
   ipv6 = ipaddr.parse(ipv6)
   return ipv6
     .toNormalizedString()
@@ -250,7 +342,11 @@ exports.ipv6_reverse = function (ipv6) {
     .join('.')
 }
 
-exports.ipv6_bogus = function (ipv6) {
+/**
+ * @param {string} ipv6
+ * @returns {boolean} true unless it's a valid unicast address
+ */
+export function ipv6_bogus(ipv6) {
   try {
     return ipaddr.parse(ipv6).range() !== 'unicast'
   } catch (e) {
@@ -272,7 +368,12 @@ function cidr_contains_ip(item, ip) {
   return ipaddr.parse(ip).match(ipaddr.parse(c_net), c_mask)
 }
 
-exports.ip_in_list = function (list, ip) {
+/**
+ * @param {string[] | Record<string, unknown> | undefined} list IPs and CIDR ranges, as an array or as object keys
+ * @param {string} ip
+ * @returns {boolean}
+ */
+export function ip_in_list(list, ip) {
   if (list === undefined) return false
 
   const isArray = Array.isArray(list)
@@ -288,7 +389,11 @@ exports.ip_in_list = function (list, ip) {
   return false
 }
 
-exports.normalize_ip = function (ip) {
+/**
+ * @param {string} ip
+ * @returns {string | null} canonical form, IPv4-mapped IPv6 as IPv4 and without a zone ID; null if ip isn't an IP
+ */
+export function normalize_ip(ip) {
   if (!net.isIP(ip)) return null
   // The RFC 4007 zone ID names a local interface and carries no meaning beyond
   // this host. ipaddr.js 2.5.0 throws on zone IDs containing - or . (br-abc, eth0.100).
@@ -296,30 +401,19 @@ exports.normalize_ip = function (ip) {
   return ipaddr.process(address).toString()
 }
 
-exports.get_primary_host_name = function () {
-  return exports.config.get('me') || os.hostname()
+/**
+ * @returns {string} the me config, else the OS hostname
+ */
+export function get_primary_host_name() {
+  return config.get('me') || os.hostname()
 }
 
-for (const l of ['get_mx', 'get_implicit_mx', 'resolve_mx_hosts']) {
-  exports[l] = require('./lib/get_mx')[l]
-}
-
-exports.get_public_ip = require('./lib/get_public_ip').get_public_ip
-
-exports.HarakaMx = require('./lib/HarakaMx')
-
-const line_socket = require('./lib/line_socket')
-exports.LineSocket = line_socket.LineSocket
-exports.add_line_processor = line_socket.add_line_processor
-
-const endpoint_mod = require('./lib/endpoint')
-exports.endpoint = endpoint_mod.endpoint
-exports.Endpoint = endpoint_mod.Endpoint
-exports.parseSockaddr = endpoint_mod.parseSockaddr
-
-exports.HostPool = require('./lib/host_pool')
-
-exports.parse_proxy_line = function (line) {
+/**
+ * Parse a PROXY protocol v1 header line.
+ * @param {string | Buffer | null} [line]
+ * @returns {ProxyLine | null} null unless it's a valid TCP4 or TCP6 line
+ */
+export function parse_proxy_line(line) {
   const proxyLine = line?.toString().replace(/\r?\n$/, '')
   const match = /^(?:PROXY )?(TCP4|TCP6|UNKNOWN) (\S+) (\S+) (\d+) (\d+)$/.exec(proxyLine)
   if (!match) return null
@@ -341,9 +435,13 @@ exports.parse_proxy_line = function (line) {
   return null
 }
 
-exports.is_haproxy_allowed = function (ip) {
+/**
+ * @param {string} ip
+ * @returns {boolean} true if connection.ini [haproxy] is enabled and its hosts include ip
+ */
+export function is_haproxy_allowed(ip) {
   const haproxyConfig =
-    exports.config.get('connection.ini', {
+    config.get('connection.ini', {
       booleans: ['+haproxy.enabled'],
     })?.haproxy ?? {}
   const haproxyEnabled = haproxyConfig.enabled !== false
@@ -352,7 +450,7 @@ exports.is_haproxy_allowed = function (ip) {
 
   if (!haproxyEnabled) return false
 
-  const normalized_ip = exports.normalize_ip(ip)
+  const normalized_ip = normalize_ip(ip)
   if (!normalized_ip) return false
 
   for (const host of haproxyConfig.hosts ?? []) {

@@ -1,14 +1,12 @@
-const assert = require('node:assert')
-const { beforeEach, describe, it } = require('node:test')
+import assert from 'node:assert'
+import { describe, it } from 'node:test'
+
+import * as nu from '../index.js'
+import HarakaMx from '../lib/HarakaMx.js'
 
 process.env.NODE_ENV = 'test'
 
 describe('HarakaMx', () => {
-  let nu
-  beforeEach(() => {
-    nu = require('../index')
-  })
-
   describe('fromObject', () => {
     it('accepts an object', () => {
       assert.deepEqual(
@@ -202,13 +200,11 @@ describe('HarakaMx', () => {
   })
 
   it('is exported from nu', () => {
-    const nu2 = require('../index')
-    assert.equal(typeof nu2.HarakaMx, 'function')
+    assert.equal(nu.HarakaMx, HarakaMx)
   })
 
   it('directly loadable', () => {
-    const hMx = require('../lib/HarakaMx')
-    assert.equal(typeof hMx, 'function')
+    assert.equal(typeof HarakaMx, 'function')
   })
 
   it('constructor passes through an existing HarakaMx instance', () => {

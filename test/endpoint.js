@@ -1,9 +1,7 @@
-'use strict'
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
 
-const { describe, it } = require('node:test')
-const assert = require('node:assert/strict')
-
-const { endpoint, Endpoint, parseSockaddr } = require('../lib/endpoint')
+import { endpoint, Endpoint, parseSockaddr } from '../lib/endpoint.js'
 
 describe('endpoint', () => {
   describe('toString()', () => {

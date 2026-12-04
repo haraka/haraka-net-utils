@@ -1,6 +1,8 @@
-const assert = require('node:assert')
-const net = require('node:net')
-const { describe, it } = require('node:test')
+import assert from 'node:assert'
+import net from 'node:net'
+import { describe, it } from 'node:test'
+
+import * as net_utils from '../index.js'
 
 const ip_fixtures = [
   [false, ' 2001:0000:1234:0000:0000:C1C0:ABCD:0876  '],
@@ -495,8 +497,6 @@ const ip_fixtures = [
 ]
 
 describe('get_ipany_re', function () {
-  const net_utils = require('../index')
-
   it('IPv6, Prefix', function () {
     // for x-*-ip headers
     // it must fail as of not valide

@@ -1,12 +1,18 @@
-const assert = require('node:assert')
-const EventEmitter = require('node:events')
-const net = require('node:net')
-const os = require('node:os')
-const path = require('node:path')
-const { beforeEach, describe, it } = require('node:test')
+import assert from 'node:assert'
+import EventEmitter from 'node:events'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { beforeEach, describe, it } from 'node:test'
 
-require('haraka-config').watch_files = false
-const net_utils = require('../index')
+import config from '@haraka/config'
+
+import * as net_utils from '../index.js'
+
+config.watch_files = false
+
+// is_ip_in_str splits hostnames with the TLD lists
+await net_utils.ready
 
 describe('long_to_ip', () => {
   it('185999660', () => {
@@ -239,7 +245,7 @@ describe('is_local_host', async function () {
     { host: '127.0.0.1', expect: true },
   ]
 
-  const selfIp = await require('../index').get_public_ip()
+  const selfIp = await net_utils.get_public_ip()
   if (selfIp) {
     cases.push({
       host: selfIp,
@@ -255,7 +261,7 @@ describe('is_local_host', async function () {
     })
   }
 
-  const host = require('../index').get_primary_host_name()
+  const host = net_utils.get_primary_host_name()
   cases.push({ host, expect: true, descr: `my primary hostname: ${host}` })
 
   for (const { host, expect, descr = '' } of cases) {
@@ -331,6 +337,11 @@ describe('is_private_ip', function () {
 })
 
 describe('octets_in_string', function () {
+  it('matches numeric octets as their string form', function () {
+    assert.equal(net_utils.octets_in_string('98', 98, 98), false)
+    assert.equal(net_utils.octets_in_string('98-98', 98, 98), true)
+  })
+
   it('c-24-18-98-14.hsd1.wa.comcast.net', function () {
     const str = 'c-24-18-98-14.hsd1.wa.comcast.net'
     assert.equal(net_utils.octets_in_string(str, 98, 14), true)
@@ -481,23 +492,6 @@ describe('get_ips_by_host', () => {
   }
 
   for (const t in tests) {
-    it(
-      `get_ips_by_host, ${t}`,
-      { timeout: 7000 },
-      () =>
-        new Promise((resolve) => {
-          net_utils.get_ips_by_host(t, (err, res) => {
-            if (err && err.length) {
-              console.error(err)
-              return resolve()
-            }
-            assert.deepEqual(err, [])
-            assert.deepEqual(res.sort(), tests[t].sort())
-            resolve()
-          })
-        }),
-    )
-
     it(`get_ips_by_host, promise, ${t}`, { timeout: 5000 }, async () => {
       try {
         const res = await net_utils.get_ips_by_host(t)
@@ -652,41 +646,35 @@ describe('normalize_ip', function () {
 })
 
 describe('get_primary_host_name', () => {
-  let net_utils_mod
   beforeEach(() => {
-    net_utils_mod = require('../index')
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils.set_config(net_utils.config.module_config(path.resolve('test')))
   })
 
   it('with me config', () => {
-    assert.equal(net_utils_mod.get_primary_host_name(), 'test-hostname')
+    assert.equal(net_utils.get_primary_host_name(), 'test-hostname')
   })
 
   it('without me config', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('doesnt-exist'),
-    )
-    assert.equal(net_utils_mod.get_primary_host_name(), os.hostname())
+    net_utils.set_config(net_utils.config.module_config(path.resolve('doesnt-exist')))
+    assert.equal(net_utils.get_primary_host_name(), os.hostname())
   })
 })
 
 describe('on_local_interface', () => {
-  let net_utils_mod
   beforeEach(() => {
-    net_utils_mod = require('../index')
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils.set_config(net_utils.config.module_config(path.resolve('test')))
   })
 
   it('localhost 127.0.0.1', () => {
-    assert.equal(net_utils_mod.on_local_interface('127.0.0.1'), true)
+    assert.equal(net_utils.on_local_interface('127.0.0.1'), true)
   })
 
   it('multicast 1.1.1.1', () => {
-    assert.equal(net_utils_mod.on_local_interface('1.1.1.1'), false)
+    assert.equal(net_utils.on_local_interface('1.1.1.1'), false)
   })
 
   it('ipv6 localhost ::1', () => {
-    const r = net_utils_mod.on_local_interface('::1')
+    const r = net_utils.on_local_interface('::1')
     if (r) {
       assert.equal(r, true)
     }
@@ -694,11 +682,9 @@ describe('on_local_interface', () => {
 })
 
 describe('add_line_processor', () => {
-  let net_utils_mod
   let socket
   beforeEach(() => {
-    net_utils_mod = require('../index')
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils.set_config(net_utils.config.module_config(path.resolve('test')))
     socket = new EventEmitter()
   })
 
@@ -712,7 +698,7 @@ describe('add_line_processor', () => {
         assert.equal(lines, 3)
         resolve()
       })
-      net_utils_mod.add_line_processor(socket)
+      net_utils.add_line_processor(socket)
       socket.emit('data', `multi\nline\nallThisDataIsLost\n`)
       socket.emit('end')
     })
@@ -725,7 +711,7 @@ describe('add_line_processor', () => {
     })
     // add_line_processor must be called before registering the test 'end'
     // handler so its 'end' handler (which flushes partial data) runs first
-    net_utils_mod.add_line_processor(socket)
+    net_utils.add_line_processor(socket)
     await new Promise((resolve) => {
       socket.on('end', () => {
         assert.equal(received.length, 2)
@@ -744,7 +730,7 @@ describe('add_line_processor', () => {
         assert.ok(err.message.includes('Line length exceeded'))
         resolve()
       })
-      net_utils_mod.add_line_processor(socket)
+      net_utils.add_line_processor(socket)
       socket.emit('data', 'A'.repeat(5 * 1024 * 1024)) // 5 MB, no newline
     })
   })
@@ -839,65 +825,59 @@ describe('parse_proxy_line', function () {
 })
 
 describe('is_haproxy_allowed', function () {
-  let net_utils_mod
   beforeEach(() => {
-    net_utils_mod = require('../index')
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils.set_config(net_utils.config.module_config(path.resolve('test')))
   })
 
   it('with connection.ini config and IPv4', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), true)
+    assert.equal(net_utils.is_haproxy_allowed('1.2.3.4'), true)
   })
 
   it('with connection.ini config and IPv6', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('2001:0:1234::c1c0:abcd:876'), true)
+    assert.equal(net_utils.is_haproxy_allowed('2001:0:1234::c1c0:abcd:876'), true)
   })
 
   it('without connection.ini config and IPv4', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('doesnt-exist'),
-    )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
+    net_utils.set_config(net_utils.config.module_config(path.resolve('doesnt-exist')))
+    assert.equal(net_utils.is_haproxy_allowed('1.2.3.4'), false)
   })
 
   it('without connection.ini config and IPv6', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('doesnt-exist'),
-    )
-    assert.equal(net_utils_mod.is_haproxy_allowed('2001:0:1234::c1c0:abcd:876'), false)
+    net_utils.set_config(net_utils.config.module_config(path.resolve('doesnt-exist')))
+    assert.equal(net_utils.is_haproxy_allowed('2001:0:1234::c1c0:abcd:876'), false)
   })
 
   it('denies IP not in allow list', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('8.8.8.8'), false)
+    assert.equal(net_utils.is_haproxy_allowed('8.8.8.8'), false)
   })
 
   it('denies invalid IP', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('not-an-ip'), false)
+    assert.equal(net_utils.is_haproxy_allowed('not-an-ip'), false)
   })
 
   it('allows IPv4-mapped IPv6 for listed IPv4', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('::ffff:1.2.3.4'), true)
+    assert.equal(net_utils.is_haproxy_allowed('::ffff:1.2.3.4'), true)
   })
 
   it('when disabled in config', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('test/haproxy-disabled'),
+    net_utils.set_config(
+      net_utils.config.module_config(path.resolve('test/haproxy-disabled')),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
+    assert.equal(net_utils.is_haproxy_allowed('1.2.3.4'), false)
   })
 
   it('matches CIDR in hosts', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('test/haproxy-cidr'),
+    net_utils.set_config(
+      net_utils.config.module_config(path.resolve('test/haproxy-cidr')),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.99'), true)
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.4.1'), false)
+    assert.equal(net_utils.is_haproxy_allowed('1.2.3.99'), true)
+    assert.equal(net_utils.is_haproxy_allowed('1.2.4.1'), false)
   })
 
   it('denies all when enabled but hosts empty', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('test/haproxy-empty-hosts'),
+    net_utils.set_config(
+      net_utils.config.module_config(path.resolve('test/haproxy-empty-hosts')),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
+    assert.equal(net_utils.is_haproxy_allowed('1.2.3.4'), false)
   })
 })

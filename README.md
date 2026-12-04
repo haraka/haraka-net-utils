@@ -1,13 +1,25 @@
 [![CI][ci-img]][ci-url] [![Code Coverage][cov-img]][cov-url] [![Code Quality][qlty-img]][qlty-url]
 
-# haraka-net-utils
+# @haraka/net-utils
 
 This module provides network utility functions.
 
 ## Usage
 
 ```js
-const net_utils = require('haraka-net-utils')`
+import * as net_utils from '@haraka/net-utils'
+```
+
+### ready
+
+A promise that settles once the TLD lists `is_ip_in_str` splits hostnames with are loaded. Await it before calling `is_ip_in_str`.
+
+### set_config
+
+Settings (`me`, `smtp.ini`, `connection.ini`, `net-utils.ini`) come from `@haraka/config`. To read them from another config tree, as tests do:
+
+```js
+net_utils.set_config(net_utils.config.module_config('/path/to/test'))
 ```
 
 ### ip_to_long
@@ -122,25 +134,13 @@ const { addrs, errors } = await net_utils.getHostIPs('host.example.com')
 Returns an array of all the IPv4 and IPv6 addresses of the provided hostname. The returned promise resolves with a (possibly empty) array.
 
 ```js
-try {
-  const ips = await net_utils.get_ips_by_host(domain)
-  for (const ip of ips) {
-    // do something with the IPs
-  }
-  catch (errors) {
-    for (const err of errors) {
-      console.error(err)
-    }
-  }
+const ips = await net_utils.get_ips_by_host(domain)
+for (const ip of ips) {
+  // do something with the IPs
 }
-
-// Callback form exposes lookup errors:
-net_utils.get_ips_by_host(domain, (errors, ips) => {
-  if (errors.length) {
-    /* DNS errors */
-  }
-})
 ```
+
+For the lookup errors, use `getHostIPs`.
 
 ### parse_proxy_line
 
@@ -218,8 +218,8 @@ An object class representing a MX. HarakaMx objects may contain the following pr
 Create a HarakaMx object in The Usual Way:
 
 ```js
-const nu = require('haraka-net-utils')
-const myMx = new nu.HarakaMx(parameter)
+import { HarakaMx } from '@haraka/net-utils'
+const myMx = new HarakaMx(parameter)
 ```
 
 The parameter can be one of:
@@ -244,7 +244,7 @@ An optional second parameter is an alias for from_dns.
 Parse, format, and bind socket addresses.
 
 ```js
-const { Endpoint } = require('haraka-net-utils')
+import { Endpoint } from '@haraka/net-utils'
 
 Endpoint.parse('[2001:db8::1]:25').toString() // '[2001:db8::1]:25'
 Endpoint.parse('2001:db8::1:25', 587).port // 587, a bare IPv6 is all host

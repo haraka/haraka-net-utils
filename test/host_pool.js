@@ -1,9 +1,9 @@
-'use strict'
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
 
-const { describe, it } = require('node:test')
-const assert = require('node:assert/strict')
+import net from 'node:net'
 
-const HostPool = require('../lib/host_pool')
+import HostPool from '../lib/host_pool.js'
 
 // Mock socket whose connect() immediately succeeds, breaking the probe loop.
 function instantConnectSocket() {
@@ -161,7 +161,7 @@ describe('HostPool', () => {
   })
 
   describe('probe_dead_host edge cases', () => {
-    it('catches synchronous errors from get_socket() and re-throws after logging', () => {
+    it('rejects with get_socket() errors, after logging them', async () => {
       const warns = []
       const infos = []
       const pool = new HostPool('a:1', 10, {
@@ -173,30 +173,20 @@ describe('HostPool', () => {
       pool.get_socket = () => {
         throw new Error('synthetic get_socket failure')
       }
-      assert.throws(
-        () =>
-          pool.probe_dead_host(
-            'a',
-            '1',
-            () => {},
-            () => {},
-          ),
-        /synthetic get_socket failure/,
-      )
+      await assert.rejects(pool.probe_dead_host('a', '1'), /synthetic get_socket failure/)
       assert.equal(warns.length, 1)
       assert.match(warns[0], /ERROR in probe_dead_host/)
       assert.match(infos[0], /probing dead host/)
     })
 
     it('default get_socket returns a real net.Socket', () => {
-      const net = require('node:net')
       const pool = new HostPool('a:1')
       const s = pool.get_socket()
       assert.ok(s instanceof net.Socket)
       s.destroy()
     })
 
-    it('cb_if_still_dead logs and re-arms when probe times out repeatedly', async () => {
+    it('logs and re-arms when the probe times out repeatedly', async () => {
       const warns = []
       let socketCalls = 0
       const pool = new HostPool('a:1', 0.001, {
