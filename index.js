@@ -95,6 +95,8 @@ export function ip_to_long(ip) {
  * @returns {boolean} true if both appear in str, without overlapping
  */
 export function octets_in_string(str, oct1, oct2) {
+  oct1 = String(oct1)
+  oct2 = String(oct2)
   let oct1_idx
   let oct2_idx
 

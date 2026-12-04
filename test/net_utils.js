@@ -337,6 +337,11 @@ describe('is_private_ip', function () {
 })
 
 describe('octets_in_string', function () {
+  it('matches numeric octets as their string form', function () {
+    assert.equal(net_utils.octets_in_string('98', 98, 98), false)
+    assert.equal(net_utils.octets_in_string('98-98', 98, 98), true)
+  })
+
   it('c-24-18-98-14.hsd1.wa.comcast.net', function () {
     const str = 'c-24-18-98-14.hsd1.wa.comcast.net'
     assert.equal(net_utils.octets_in_string(str, 98, 14), true)
