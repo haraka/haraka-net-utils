@@ -118,6 +118,17 @@ describe('HarakaMx', () => {
   })
 
   describe('fromUrl', () => {
+    it('decodes percent-encoded credentials', () => {
+      const mx = new HarakaMx('smtp://us%40er:p%3Ass@mx.example.com:587')
+      assert.equal(mx.auth_user, 'us@er')
+      assert.equal(mx.auth_pass, 'p:ss')
+      assert.equal(mx.toUrl(), 'smtp://us%40er:****@mx.example.com:587')
+    })
+
+    it('keeps a stray % as given', () => {
+      assert.equal(new HarakaMx('smtp://u%zz:p@mx.example.com').auth_user, 'u%zz')
+    })
+
     it('parses simple URIs', () => {
       assert.deepEqual(new nu.HarakaMx('smtp://192.0.2.2'), {
         exchange: '192.0.2.2',

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - fix(line_socket): keep split UTF-8 chars #119
 
+### [2.0.1] - 2026-12-04
+
+- fix: PROXY: dotted-quad IPv4, ports ≤ 65535
+- fix: ip_in_list: /0 matches all addresses
+- fix: ip_in_list: IPv4-mapped IPv6 matches IPv4
+- fix: is_ip_in_str: hex for 1st octet < 16
+- fix: HarakaMx: decode URL user and password
+
 ### [2.0.0] - 2026-12-04
 
 - change: publish as @haraka/net-utils
@@ -363,3 +371,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.11.2]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.2
 [1.11.3]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.3
 [2.0.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.0.0
+[2.0.1]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.0.1

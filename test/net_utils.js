@@ -184,6 +184,13 @@ describe('same_ipv4_network', function () {
 })
 
 describe('is_ip_in_str (1st/2nd octets fallback)', () => {
+  it('finds the whole IP in hex when the first octet is below 16', () => {
+    assert.equal(
+      net_utils.is_ip_in_str('10.200.200.200', 'host-0a-c8-c8-c8.example.com'),
+      true,
+    )
+  })
+
   it('returns true via the 1st/2nd octets when 3rd/4th are absent', () => {
     // host has the first two octets embedded but not 3 or 4
     assert.equal(net_utils.is_ip_in_str('1.2.3.4', 'mail1and2.example'), true)
@@ -533,6 +540,39 @@ describe('getHostIPs', () => {
 })
 
 describe('ip_in_list', () => {
+  it('a /0 range matches every address of its family', () => {
+    assert.equal(net_utils.ip_in_list(['0.0.0.0/0'], '8.8.8.8'), true)
+    assert.equal(net_utils.ip_in_list(['::/0'], '2001:db8::1'), true)
+    assert.equal(net_utils.ip_in_list(['::/0'], '8.8.8.8'), false)
+  })
+
+  it('reads an invalid mask as a single address', () => {
+    assert.equal(net_utils.ip_in_list(['10.0.0.0/33'], '10.0.0.1'), false)
+    assert.equal(net_utils.ip_in_list(['10.0.0.0/'], '10.0.0.1'), false)
+    assert.equal(net_utils.ip_in_list(['10.0.0.0/8x'], '10.0.0.1'), false)
+  })
+
+  it('matches an IPv4-mapped IPv6 address against IPv4 ranges', () => {
+    assert.equal(net_utils.ip_in_list(['10.0.0.0/8'], '::ffff:10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['10.1.1.1'], '::ffff:10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['10.0.0.0/8'], '::ffff:11.1.1.1'), false)
+  })
+
+  it('matches entries written as IPv4-mapped IPv6 ranges', () => {
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '::ffff:10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '11.1.1.1'), false)
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/8'], '8.8.8.8'), false)
+    assert.equal(net_utils.ip_in_list(['::/0'], '::ffff:10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['::ffff:0:0/80'], '::ffff:10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['::/0'], '8.8.8.8'), false)
+  })
+
+  it('skips entries whose zone ID ipaddr.js rejects', () => {
+    assert.equal(net_utils.ip_in_list(['fe80::1%br-abc'], 'fe80::1'), true)
+    assert.equal(net_utils.ip_in_list(['fe80::2%br-abc'], 'fe80::1'), false)
+  })
+
   const cases = [
     { list: { 'domain.com': undefined }, ip: 'domain.com', expect: true },
     { list: {}, ip: 'foo.com', expect: false },
@@ -737,6 +777,16 @@ describe('add_line_processor', () => {
 })
 
 describe('parse_proxy_line', function () {
+  it('rejects IPv4 shorthand that ipaddr.js would accept', () => {
+    assert.equal(net_utils.parse_proxy_line('PROXY TCP4 127.1 1.2.3.4 1 2'), null)
+    assert.equal(net_utils.parse_proxy_line('PROXY TCP4 0x7f000001 1.2.3.4 1 2'), null)
+  })
+
+  it('rejects ports above 65535', () => {
+    assert.equal(net_utils.parse_proxy_line('PROXY TCP4 1.2.3.4 5.6.7.8 65536 25'), null)
+    assert.ok(net_utils.parse_proxy_line('PROXY TCP4 1.2.3.4 5.6.7.8 65535 25'))
+  })
+
   it('PROXY TCP4 127.0.0.1 127.0.0.2 42310 465', function () {
     assert.deepEqual(
       net_utils.parse_proxy_line('PROXY TCP4 127.0.0.1 127.0.0.2 42310 465'),
