@@ -7,8 +7,10 @@ This module provides network utility functions.
 ## Usage
 
 ```js
-import * as net_utils from '@haraka/net-utils'
+const net_utils = require('@haraka/net-utils')
 ```
+
+In an ES module, `import * as net_utils from '@haraka/net-utils'`.
 
 ### ready
 
@@ -218,7 +220,7 @@ An object class representing a MX. HarakaMx objects may contain the following pr
 Create a HarakaMx object in The Usual Way:
 
 ```js
-import { HarakaMx } from '@haraka/net-utils'
+const { HarakaMx } = require('@haraka/net-utils')
 const myMx = new HarakaMx(parameter)
 ```
 
@@ -244,7 +246,7 @@ An optional second parameter is an alias for from_dns.
 Parse, format, and bind socket addresses.
 
 ```js
-import { Endpoint } from '@haraka/net-utils'
+const { Endpoint } = require('@haraka/net-utils')
 
 Endpoint.parse('[2001:db8::1]:25').toString() // '[2001:db8::1]:25'
 Endpoint.parse('2001:db8::1:25', 587).port // 587, a bare IPv6 is all host
