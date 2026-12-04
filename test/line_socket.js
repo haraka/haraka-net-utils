@@ -1,10 +1,8 @@
-'use strict'
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 
-const { describe, it } = require('node:test')
-const assert = require('node:assert/strict')
-const { EventEmitter } = require('node:events')
-
-const { LineSocket, add_line_processor } = require('../lib/line_socket')
+import { LineSocket, add_line_processor } from '../lib/line_socket.js'
 
 describe('add_line_processor', () => {
   it('emits one line per newline-terminated chunk', () => {

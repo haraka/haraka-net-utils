@@ -1,24 +1,29 @@
-'use strict'
+import assert from 'node:assert'
+import { promises as dnsPromises } from 'node:dns'
+import { afterEach, beforeEach, describe, it } from 'node:test'
 
-const assert = require('node:assert')
-const { Resolver } = require('node:dns').promises
-const { describe, it, beforeEach } = require('node:test')
+import { config, set_config } from '../lib/config.js'
+
+const { Resolver } = dnsPromises
 
 describe('dns_config', () => {
+  const original = config
   let dnsConfig
+  let reloads = 0
 
-  beforeEach(() => {
-    delete require.cache[require.resolve('../lib/dns_config')]
-    dnsConfig = require('../lib/dns_config')
+  beforeEach(async () => {
+    dnsConfig = await import(`../lib/dns_config.js?${++reloads}`)
   })
 
+  afterEach(() => set_config(original))
+
   function mockConfig(dnsSection) {
-    dnsConfig.config = {
+    set_config({
       get: (filename, type, cb) => {
         if (cb) cb()
         return dnsSection !== undefined ? { dns: dnsSection } : undefined
       },
-    }
+    })
   }
 
   it('creates a Resolver with defaults when no config file exists', function () {
@@ -32,7 +37,7 @@ describe('dns_config', () => {
   })
 
   it('creates a Resolver when the dns section is absent', function () {
-    dnsConfig.config = { get: () => ({ other: {} }) }
+    set_config({ get: () => ({ other: {} }) })
     assert.ok(dnsConfig.getDnsResolver() instanceof Resolver)
   })
 
@@ -43,12 +48,12 @@ describe('dns_config', () => {
 
   it('registers a reload callback', function () {
     let callbackRegistered = false
-    dnsConfig.config = {
+    set_config({
       get: (filename, type, cb) => {
         if (cb) callbackRegistered = true
         return { dns: { timeout: 5000, tries: 1 } }
       },
-    }
+    })
     dnsConfig.getDnsResolver()
     assert.ok(callbackRegistered)
   })

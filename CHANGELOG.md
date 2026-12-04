@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - fix(line_socket): keep split UTF-8 chars #119
 
+### [2.0.0] - 2026-12-04
+
+- change: publish as @haraka/net-utils
+- change: convert to ESM, require Node 24+
+- change: exports map; no deep imports
+- change: get_mx, get_ips_by_host: drop callbacks
+- change: get_public_ip: drop callback
+- change: probe_dead_host returns a promise
+- change: set_config() replaces assigning .config
+- feat: export ready (TLD lists loaded)
+- feat: .d.ts generated from JSDoc
+- dep: @haraka/config 2, @haraka/tld 2
+
 ### [1.11.3] - 2026-12-01
 
 - feat(HarakaMx): accept tls property
@@ -349,3 +362,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.11.1]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.1
 [1.11.2]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.2
 [1.11.3]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.3
+[2.0.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.0.0

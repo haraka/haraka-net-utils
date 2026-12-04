@@ -1,6 +1,6 @@
-const assert = require('node:assert/strict')
-const os = require('node:os')
-const { describe, it, mock } = require('node:test')
+import assert from 'node:assert/strict'
+import os from 'node:os'
+import { describe, it, mock } from 'node:test'
 
 // node --test runs each file in its own process, so this fixture fills the
 // module's interface cache before any other lookup can.
@@ -15,7 +15,8 @@ mock.method(os, 'networkInterfaces', () => ({
   ],
 }))
 
-const net_utils = require('../index')
+// imported after the mock: index.js reads the interfaces on first use
+const net_utils = await import('../index.js')
 
 describe('is_local_ip with addresses bound on this host', () => {
   const cases = {
