@@ -376,11 +376,13 @@ function cidr_contains_ip(item, ip) {
   // a missing or invalid mask leaves the single address
   const bits = /^\d{1,3}$/.test(c_mask_str ?? '') ? Number(c_mask_str) : max
   const c_mask = bits <= max ? bits : max
-  // an entry written as an IPv4-mapped range still matches its IPv4 hosts
+  // an entry written as an IPv4-mapped range still matches its IPv4 hosts;
+  // below /96 it spans more than ::ffff:0:0/96, so it isn't an IPv4 range
   if (
     addr.kind() === 'ipv4' &&
     network.kind() === 'ipv6' &&
-    network.isIPv4MappedAddress()
+    network.isIPv4MappedAddress() &&
+    c_mask >= 96
   ) {
     addr = addr.toIPv4MappedAddress()
   }
