@@ -367,8 +367,7 @@ function cidr_contains_ip(item, ip) {
   try {
     // zone IDs such as %br-abc pass net.isIP but make ipaddr.js throw
     network = ipaddr.parse(c_net.split('%')[0])
-    // ::ffff:10.1.2.3 is the IPv4 host 10.1.2.3
-    addr = ipaddr.process(ip.split('%')[0])
+    addr = ipaddr.parse(ip.split('%')[0])
   } catch {
     return false
   }
@@ -376,9 +375,12 @@ function cidr_contains_ip(item, ip) {
   // a missing or invalid mask leaves the single address
   const bits = /^\d{1,3}$/.test(c_mask_str ?? '') ? Number(c_mask_str) : max
   const c_mask = bits <= max ? bits : max
-  // an entry written as an IPv4-mapped range still matches its IPv4 hosts;
-  // below /96 it spans more than ::ffff:0:0/96, so it isn't an IPv4 range
-  if (
+
+  // ::ffff:10.1.2.3 is the IPv4 host 10.1.2.3, so it matches either spelling.
+  // Below /96 a mapped-form entry spans more than ::ffff:0:0/96, so it isn't an IPv4 range.
+  if (addr.kind() === 'ipv6' && addr.isIPv4MappedAddress() && network.kind() === 'ipv4') {
+    addr = addr.toIPv4Address()
+  } else if (
     addr.kind() === 'ipv4' &&
     network.kind() === 'ipv6' &&
     network.isIPv4MappedAddress() &&
