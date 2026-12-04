@@ -16,6 +16,7 @@ import {
 } from './lib/ip.js'
 
 export { config, set_config } from './lib/config.js'
+export { getDnsResolver } from './lib/dns_config.js'
 export { ready } from '@haraka/tld'
 export { get_mx, get_implicit_mx, resolve_mx_hosts } from './lib/get_mx.js'
 export { default as HarakaMx } from './lib/HarakaMx.js'

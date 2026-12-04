@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - fix(line_socket): keep split UTF-8 chars #119
 
+### [2.1.0] - 2026-12-04
+
+- feat: export getDnsResolver
+
 ### [2.0.1] - 2026-12-04
 
 - fix: PROXY: dotted-quad IPv4, ports ≤ 65535
@@ -372,3 +376,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.11.3]: https://github.com/haraka/haraka-net-utils/releases/tag/v1.11.3
 [2.0.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.0.0
 [2.0.1]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.0.1
+[2.1.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.1.0

@@ -510,6 +510,27 @@ describe('get_ips_by_host', () => {
   }
 })
 
+describe('getDnsResolver', () => {
+  it('is the resolver that lookups use', async () => {
+    const resolver = net_utils.getDnsResolver()
+    const saved = {
+      resolve4: resolver.resolve4,
+      resolve6: resolver.resolve6,
+      resolveMx: resolver.resolveMx,
+    }
+    resolver.resolve4 = async () => ['192.0.2.7']
+    resolver.resolve6 = async () => []
+    resolver.resolveMx = async () => [{ exchange: 'mx.seam.example', priority: 10 }]
+    try {
+      assert.deepEqual(await net_utils.get_ips_by_host('seam.example'), ['192.0.2.7'])
+      const mxes = await net_utils.get_mx('seam.example')
+      assert.equal(mxes[0].exchange, 'mx.seam.example')
+    } finally {
+      Object.assign(resolver, saved)
+    }
+  })
+})
+
 describe('getHostIPs', () => {
   it('returns addrs for a host that resolves', { timeout: 7000 }, async () => {
     const { addrs, errors } = await net_utils.getHostIPs('net-utils.haraka.tnpi.net')
