@@ -149,7 +149,7 @@ export function is_ip_in_str(ip, str) {
 
   // Whole IP in hex
   let host_part_copy = host_part
-  const ip_hex = dec_to_hex(ip_to_long(ip))
+  const ip_hex = dec_to_hex(ip_to_long(ip)).padStart(8, '0')
   for (let i = 0; i < 4; i++) {
     const part = host_part_copy.indexOf(ip_hex.substring(i * 2, i * 2 + 2))
     if (part === -1) break
@@ -362,10 +362,16 @@ export function ipv6_bogus(ipv6) {
 function cidr_contains_ip(item, ip) {
   const [c_net, c_mask_str] = item.split('/')
   if (!net.isIP(c_net)) return false
+  const network = ipaddr.parse(c_net)
+  const max = network.kind() === 'ipv4' ? 32 : 128
+  // a missing or invalid mask leaves the single address
+  const bits = /^\d{1,3}$/.test(c_mask_str ?? '') ? Number(c_mask_str) : max
+  const c_mask = bits <= max ? bits : max
+  // ::ffff:10.1.2.3 is the IPv4 host 10.1.2.3
+  const addr = ipaddr.process(ip.split('%')[0])
   // Family mismatch: 1.2.3.4 doesn't live in ::/0, and vice versa.
-  if (net.isIPv4(ip) !== net.isIPv4(c_net)) return false
-  const c_mask = parseInt(c_mask_str, 10) || (net.isIPv6(c_net) ? 128 : 32)
-  return ipaddr.parse(ip).match(ipaddr.parse(c_net), c_mask)
+  if (addr.kind() !== network.kind()) return false
+  return addr.match(network, c_mask)
 }
 
 /**
@@ -424,11 +430,15 @@ export function parse_proxy_line(line) {
   const src_port = match[4]
   const dst_port = match[5]
 
-  if (proto === 'TCP4' && ipaddr.IPv4.isValid(src_ip) && ipaddr.IPv4.isValid(dst_ip)) {
+  // the spec allows only these forms; ipaddr.js also accepts 127.1 and 0x7f000001,
+  // which Haraka would otherwise treat as non-IPs while ipaddr-based ACLs match them
+  if (Number(src_port) > 65535 || Number(dst_port) > 65535) return null
+
+  if (proto === 'TCP4' && net.isIPv4(src_ip) && net.isIPv4(dst_ip)) {
     return { type: 'haproxy', proto, src_ip, src_port, dst_ip, dst_port }
   }
 
-  if (proto === 'TCP6' && ipaddr.IPv6.isValid(src_ip) && ipaddr.IPv6.isValid(dst_ip)) {
+  if (proto === 'TCP6' && net.isIPv6(src_ip) && net.isIPv6(dst_ip)) {
     return { type: 'haproxy', proto, src_ip, src_port, dst_ip, dst_port }
   }
 
