@@ -562,6 +562,7 @@ describe('ip_in_list', () => {
     assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '::ffff:10.1.1.1'), true)
     assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '10.1.1.1'), true)
     assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '11.1.1.1'), false)
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/8'], '8.8.8.8'), false)
     assert.equal(net_utils.ip_in_list(['::/0'], '8.8.8.8'), false)
   })
 
