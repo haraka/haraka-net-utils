@@ -22,10 +22,11 @@ const mxes: Promise<HarakaMx[]> = net_utils.get_mx('example.com')
 const fields: MxFields = { exchange: 'mx.example.com', priority: 10, tls: 'required' }
 const mx = new HarakaMx(fields, 'example.com')
 const url: string = mx.toUrl()
+const byPriority = (a: HarakaMx, b: HarakaMx): number => a.priority - b.priority
 const resolved: Promise<Array<HarakaMx | MxFields>> = net_utils.resolve_mx_hosts([mx])
 
 const pool = new HostPool('1.1.1.1:25, 2.2.2.2', 10, { shuffle: false })
-const next: { host: string; port: number | string } = pool.get_host()
+const next: { host: string; port: number } = pool.get_host()
 const alive: Promise<boolean> = pool.probe_dead_host('1.1.1.1', 25)
 
 const addr: Sockaddr = net_utils.parseSockaddr('[::1]:25')
@@ -56,4 +57,4 @@ export {
   publicIp,
   rfc1918,
 }
-export { mxes, url, resolved, next, alive, addr, ep, parsed }
+export { mxes, url, byPriority, resolved, next, alive, addr, ep, parsed }
