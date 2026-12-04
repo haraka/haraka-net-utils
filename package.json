@@ -1,6 +1,6 @@
 {
   "name": "@haraka/net-utils",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "haraka network utilities",
   "main": "./index.js",
   "type": "module",

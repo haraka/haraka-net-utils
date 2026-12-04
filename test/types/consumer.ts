@@ -11,6 +11,7 @@ const ips: Promise<string[]> = net_utils.get_ips_by_host('example.com')
 const host: Promise<{ addrs: string[]; errors: Error[] }> =
   net_utils.getHostIPs('example.com')
 const norm: string | null = net_utils.normalize_ip('::ffff:1.2.3.4')
+const servers: string[] = net_utils.getDnsResolver().getServers()
 const listed: boolean = net_utils.ip_in_list(['10.0.0.0/8'], '10.1.2.3')
 const proxy: ProxyLine | null = net_utils.parse_proxy_line(
   'PROXY TCP4 1.2.3.4 5.6.7.8 1 2',

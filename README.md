@@ -22,6 +22,16 @@ Settings (`me`, `smtp.ini`, `connection.ini`, `net-utils.ini`) come from `@harak
 net_utils.set_config(net_utils.config.module_config('/path/to/test'))
 ```
 
+### getDnsResolver
+
+The shared `node:dns` promises `Resolver` that every lookup here uses, built from `net-utils.ini` `[dns]`. Tests can point it at a test DNS server:
+
+```js
+net_utils.getDnsResolver().setServers(['127.0.0.1:5353'])
+```
+
+It is rebuilt when `net-utils.ini` or the config set by `set_config()` changes, which drops such changes.
+
 ### ip_to_long
 
 ```js
