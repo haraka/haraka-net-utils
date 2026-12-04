@@ -33,8 +33,6 @@ export {
   is_private_ip as is_rfc1918,
 }
 
-const dns = getDnsResolver()
-
 /** @type {string[]} */
 const locallyBoundIPs = []
 
@@ -92,8 +90,8 @@ export function ip_to_long(ip) {
 
 /**
  * @param {string} str
- * @param {string} oct1
- * @param {string} oct2
+ * @param {string | number} oct1
+ * @param {string | number} oct2
  * @returns {boolean} true if both appear in str, without overlapping
  */
 export function octets_in_string(str, oct1, oct2) {
@@ -295,7 +293,7 @@ export function get_ipany_re(prefix = '', suffix = '', modifier = 'mg') {
 // can decide what a partial or empty result means
 /**
  * @param {string} hostname
- * @returns {Promise<{ addrs: string[], errors: Error[] }>}
+ * @returns {Promise<{ addrs: string[], errors: NodeJS.ErrnoException[] }>}
  */
 export async function getHostIPs(hostname) {
   const addrs = []
@@ -303,6 +301,7 @@ export async function getHostIPs(hostname) {
 
   // defer into a microtask so a synchronous throw (e.g. a non-string
   // hostname) becomes a rejection captured here rather than escaping
+  const dns = getDnsResolver()
   const settled = await Promise.allSettled([
     Promise.resolve().then(() => dns.resolve6(hostname)),
     Promise.resolve().then(() => dns.resolve4(hostname)),

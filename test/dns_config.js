@@ -46,6 +46,13 @@ describe('dns_config', () => {
     assert.strictEqual(dnsConfig.getDnsResolver(), dnsConfig.getDnsResolver())
   })
 
+  it('rebuilds the resolver after set_config()', function () {
+    mockConfig({ timeout: 5000, tries: 2 })
+    const first = dnsConfig.getDnsResolver()
+    mockConfig({ timeout: 1000, tries: 1 })
+    assert.notStrictEqual(dnsConfig.getDnsResolver(), first)
+  })
+
   it('registers a reload callback', function () {
     let callbackRegistered = false
     set_config({
