@@ -558,6 +558,18 @@ describe('ip_in_list', () => {
     assert.equal(net_utils.ip_in_list(['10.0.0.0/8'], '::ffff:11.1.1.1'), false)
   })
 
+  it('matches entries written as IPv4-mapped IPv6 ranges', () => {
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '::ffff:10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '10.1.1.1'), true)
+    assert.equal(net_utils.ip_in_list(['::ffff:10.0.0.0/104'], '11.1.1.1'), false)
+    assert.equal(net_utils.ip_in_list(['::/0'], '8.8.8.8'), false)
+  })
+
+  it('skips entries whose zone ID ipaddr.js rejects', () => {
+    assert.equal(net_utils.ip_in_list(['fe80::1%br-abc'], 'fe80::1'), true)
+    assert.equal(net_utils.ip_in_list(['fe80::2%br-abc'], 'fe80::1'), false)
+  })
+
   const cases = [
     { list: { 'domain.com': undefined }, ip: 'domain.com', expect: true },
     { list: {}, ip: 'foo.com', expect: false },

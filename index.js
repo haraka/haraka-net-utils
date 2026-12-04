@@ -362,13 +362,28 @@ export function ipv6_bogus(ipv6) {
 function cidr_contains_ip(item, ip) {
   const [c_net, c_mask_str] = item.split('/')
   if (!net.isIP(c_net)) return false
-  const network = ipaddr.parse(c_net)
+  let network
+  let addr
+  try {
+    // zone IDs such as %br-abc pass net.isIP but make ipaddr.js throw
+    network = ipaddr.parse(c_net.split('%')[0])
+    // ::ffff:10.1.2.3 is the IPv4 host 10.1.2.3
+    addr = ipaddr.process(ip.split('%')[0])
+  } catch {
+    return false
+  }
   const max = network.kind() === 'ipv4' ? 32 : 128
   // a missing or invalid mask leaves the single address
   const bits = /^\d{1,3}$/.test(c_mask_str ?? '') ? Number(c_mask_str) : max
   const c_mask = bits <= max ? bits : max
-  // ::ffff:10.1.2.3 is the IPv4 host 10.1.2.3
-  const addr = ipaddr.process(ip.split('%')[0])
+  // an entry written as an IPv4-mapped range still matches its IPv4 hosts
+  if (
+    addr.kind() === 'ipv4' &&
+    network.kind() === 'ipv6' &&
+    network.isIPv4MappedAddress()
+  ) {
+    addr = addr.toIPv4MappedAddress()
+  }
   // Family mismatch: 1.2.3.4 doesn't live in ::/0, and vice versa.
   if (addr.kind() !== network.kind()) return false
   return addr.match(network, c_mask)
