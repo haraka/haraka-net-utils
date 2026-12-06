@@ -4,7 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [2.1.1] - 2026-12-06
+
 - fix(line_socket): keep split UTF-8 chars #119
+- fix: get_mx throws on A/AAAA temp DNS errors
 
 ### [2.1.0] - 2026-12-04
 
@@ -377,3 +380,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [2.0.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.0.0
 [2.0.1]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.0.1
 [2.1.0]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.1.0
+[2.1.1]: https://github.com/haraka/haraka-net-utils/releases/tag/v2.1.1
