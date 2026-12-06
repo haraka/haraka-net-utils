@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { describe, it } from 'node:test'
+import { afterEach, beforeEach, describe, it } from 'node:test'
 
 import * as net_utils from '../index.js'
 
@@ -167,6 +167,43 @@ describe('get_mx', () => {
     it('resolve-fail-aaaa.josef-froehle.de', { timeout: 5000 }, async () => {
       const mf = await net_utils.get_implicit_mx('resolve-fail-aaaa.josef-froehle.de')
       assert.equal(mf.length, 0)
+    })
+
+    describe('a temporary DNS error (RFC 5321 §5.1)', () => {
+      const resolver = net_utils.getDnsResolver()
+      const saved = {}
+      const dns_error = (code) => () =>
+        Promise.reject(Object.assign(new Error(`query ${code} example.test`), { code }))
+
+      beforeEach(() => {
+        for (const f of ['resolveMx', 'resolve4', 'resolve6']) saved[f] = resolver[f]
+      })
+      afterEach(() => Object.assign(resolver, saved))
+
+      it('is thrown when no address was found', async () => {
+        resolver.resolve6 = dns_error('ENODATA')
+        resolver.resolve4 = dns_error('ETIMEOUT')
+        await assert.rejects(net_utils.get_implicit_mx('example.test'), {
+          code: 'ETIMEOUT',
+        })
+      })
+
+      it('reaches get_mx callers for a domain without MX', async () => {
+        resolver.resolveMx = dns_error('ENODATA')
+        resolver.resolve6 = dns_error('ESERVFAIL')
+        resolver.resolve4 = dns_error('ESERVFAIL')
+        await assert.rejects(net_utils.get_mx('example.test'), { code: 'ESERVFAIL' })
+      })
+
+      it('is ignored when the other family resolves', async () => {
+        resolver.resolve6 = dns_error('ETIMEOUT')
+        resolver.resolve4 = () => Promise.resolve(['192.0.2.1'])
+        const mf = await net_utils.get_implicit_mx('example.test')
+        assert.deepEqual(
+          mf.map((mx) => mx.exchange),
+          ['192.0.2.1'],
+        )
+      })
     })
   })
 })
